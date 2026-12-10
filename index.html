@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Studio</title>
+  <style>
+    :root {
+      --bg: #0e1015;
+      --sidebar: #14171f;
+      --surface: #1b1f2a;
+      --surface-2: #232836;
+      --border: #2c3345;
+      --text: #f0f3f9;
+      --muted: #939db0;
+      --accent: #6e8eff;
+      --accent-soft: rgba(110, 142, 255, 0.16);
+      --green: #2da44e;
+      --amber: #d29922;
+      --red: #d9383a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    aside {
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+    .side-top {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .cap-chip {
+      font-size: 10.5px;
+      font-family: ui-monospace, monospace;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
+    }
+    .nav-tab {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .nav-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* New Project Inline Drawer */
+    .new-proj-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .new-proj-drawer.open { display: flex; }
+
+    /* Nested Projects & Sessions Tree */
+    .projects-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .project-group {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .project-group.active-proj {
+      border-color: rgba(110, 142, 255, 0.45);
+      background: rgba(110, 142, 255, 0.04);
+    }
+    .project-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .project-header:hover { background: var(--surface); }
+    .project-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+    }
+    .proj-chevron {
+      font-size: 11px;
+      color: var(--muted);
+      width: 12px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .proj-name-block {
+      min-width: 0;
+      flex: 1;
+    }
+    .project-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .project-path-sub {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: ui-monospace, monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .proj-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12.5px;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .icon-btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+    .icon-btn.add:hover { color: #56d364; }
+    .icon-btn.del:hover { color: #ff7b72; }
+    .project-sessions {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
+      margin-left: 8px;
+    }
+    .project-sessions.collapsed { display: none; }
+    .session-item {
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .session-item:hover { background: var(--surface); }
+    .session-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(110, 142, 255, 0.5);
+    }
+    .session-info { min-width: 0; flex: 1; }
+    .session-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .session-meta {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: ui-monospace, monospace;
+      margin-top: 1px;
+    }
+    .inline-rename-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .side-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .btn-exit {
+      background: rgba(217, 56, 58, 0.14);
+      color: #ff8b8d;
+      border: 1px solid rgba(217, 56, 58, 0.4);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-exit:hover { background: rgba(217, 56, 58, 0.25); }
+
+    /* Views */
+    .view {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+    .view.active { display: flex; }
+
+    header {
+      padding: 10px 18px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .proj-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+      flex-wrap: wrap;
+    }
+    .active-proj-badge {
+      background: var(--accent-soft);
+      border: 1px solid rgba(110, 142, 255, 0.45);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .input-box {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-family: ui-monospace, monospace;
+    }
+    .input-box:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+    .proj-input { flex: 1; min-width: 170px; max-width: 340px; }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-sm {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-sm:hover { background: var(--surface-2); }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .thinking-status { display:none; width:100%; box-sizing:border-box; margin:14px 0 18px; border:1px solid var(--border); background:var(--surface); border-radius:10px; color:var(--text); font-size:12px; }
+    .thinking-status.active { display:block; }
+    .thinking-status summary { display:flex; align-items:center; gap:9px; padding:10px 12px; cursor:pointer; list-style:none; user-select:none; }
+    .thinking-status summary::-webkit-details-marker { display:none; }
+    .thinking-status summary:hover { background:var(--surface-2); border-radius:10px; }
+    .thinking-status .thinking-chevron { margin-left:2px; color:var(--muted); transition:transform .15s ease; }
+    .thinking-status[open] .thinking-chevron { transform:rotate(90deg); }
+    .thinking-activity { border-top:1px solid var(--border); padding:8px 12px 11px 28px; color:var(--muted); }
+    .thinking-activity .trace-item { margin:6px 0; }
+    .thinking-activity .trace-item.current { color:var(--text); }
+    #container { contain: layout style; }
+    .msg { content-visibility: auto; contain-intrinsic-size: auto 72px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+    .thinking-dot { width:7px; height:7px; border-radius:50%; background:var(--accent); animation:thinkpulse 1s infinite; flex:none; }
+    @keyframes thinkpulse { 50% { opacity:.25; transform:scale(.75); } }
+
+    /* Stream */
+    #stream {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 32px;
+    }
+    .container {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      border-radius: 14px;
+      padding: 14px 16px;
+      line-height: 1.6;
+      font-size: 14px;
+    }
+    .msg.user {
+      background: var(--accent-soft);
+      border: 1px solid rgba(110, 142, 255, 0.35);
+      align-self: flex-end;
+      max-width: 82%;
+      white-space: pre-wrap;
+    }
+    .msg.assistant {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      align-self: stretch;
+    }
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-family: ui-monospace, monospace;
+    }
+    .msg-stats-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 10.5px;
+      color: #b7c3db;
+    }
+    .md pre {
+      background: #0b0d12;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12.5px;
+    }
+    .md code {
+      background: rgba(255,255,255,0.08);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9em;
+    }
+    .md pre code { background: transparent; padding: 0; }
+    details.trace {
+      background: #141720;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    details.trace summary { cursor: pointer; font-weight: 600; }
+    .trace-item {
+      margin-top: 5px;
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+    }
+
+    /* Diff Approval Cards */
+    .approval-card {
+      background: #141822;
+      border: 1px solid rgba(210, 153, 34, 0.65);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .approval-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #1b2130;
+      gap: 10px;
+      font-size: 12.5px;
+      font-family: ui-monospace, monospace;
+    }
+    .btn-yes {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-no {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      padding: 5px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    pre.diff {
+      margin: 0;
+      padding: 12px;
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.45;
+    }
+    .diff-add { color: #56d364; }
+    .diff-del { color: #ff7b72; }
+    .diff-hunk { color: #79c0ff; }
+
+    /* Streamlined Composer */
+    .composer-wrap {
+      padding: 10px 20px 16px;
+      background: var(--sidebar);
+      border-top: 1px solid var(--border);
+    }
+    .composer-box {
+      max-width: 880px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer-box:focus-within { border-color: var(--accent); }
+    .attachments-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .att-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-family: ui-monospace, monospace;
+    }
+    .att-chip button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0;
+      font-size: 12px;
+    }
+    .composer-main {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    textarea {
+      flex: 1;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      resize: none;
+      min-height: 38px;
+      max-height: 180px;
+      padding: 4px 2px;
+    }
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .upload-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .upload-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .upload-btn:hover:not(:disabled) { border-color: var(--accent); }
+    .upload-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .send-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .stop-btn {
+      display: none;
+      background: var(--red);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .stop-btn.visible { display: inline-flex; align-items: center; gap: 5px; }
+    .stop-btn:hover { filter: brightness(1.1); }
+
+    /* Scrollable Content Views (Settings & Fit Calc) */
+    .panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 48px;
+    }
+    .panel-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card h3 { margin: 0; font-size: 15px; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: -6px; line-height: 1.45; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
+    .profile-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .status-banner {
+      font-size: 12.5px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+
+    /* Calculator Specific */
+    .score-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .score-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid var(--accent);
+      font-weight: 800;
+      font-size: 24px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .score-circle small {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .mem-bar-wrap {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mem-bar {
+      height: 14px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .mem-seg-weights { background: #6e8eff; height: 100%; }
+    .mem-seg-kv { background: #3fb950; height: 100%; }
+    .mem-seg-over { background: #d29922; height: 100%; }
+    .scenario-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .scenario-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge-pill {
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(110, 142, 255, 0.45);
+      color: var(--text);
+    }
+    .upload-btn.recording {
+      background: rgba(217, 56, 58, 0.18);
+      border-color: var(--red);
+      color: #ff7b72;
+      animation: recpulse 1.2s infinite;
+    }
+    @keyframes recpulse { 50% { opacity: 0.6; } }
+    .audio-status { font-size: 11.5px; color: var(--muted); padding: 0 2px; line-height: 1.4; }
+    .voice-panel {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .voice-panel[data-state="hearing"] { border-color: var(--green); }
+    .voice-panel[data-state="speaking"] { border-color: #d29922; }
+    .vp-meter { flex: 1; height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .vp-level { height: 100%; width: 0; background: var(--accent); transition: width 0.06s linear; }
+    .vp-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="side-top">
+      <div class="brand">
+        <span>Local Studio</span>
+        <span id="capsBadge" class="cap-chip">tools</span>
+      </div>
+      <div class="nav-tabs">
+        <button id="tabChat" class="nav-tab active" onclick="switchTab('chat')">Workspace</button>
+        <button id="tabCalc" class="nav-tab" onclick="switchTab('calc')">Fit Calc</button>
+        <button id="tabSettings" class="nav-tab" onclick="switchTab('settings')">Settings</button>
+      </div>
+      <button id="newProjectBtn" class="btn-primary" onclick="toggleNewProjectDrawer()">+ New Project</button>
+      <div id="newProjectDrawer" class="new-proj-drawer">
+        <input id="newProjNameInput" class="input-box" type="text" placeholder="Project name (e.g. Web Scraper)" />
+        <input id="newProjDirInput" class="input-box" type="text" placeholder="Folder path (e.g. ./my_project)" />
+        <select id="newProjGrillInput" class="input-box" title="Grilling & Project Brief mode for this project">
+          <option value="inherit">Grilling: Inherit Global</option>
+          <option value="enabled">Grilling: Enabled</option>
+          <option value="disabled">Grilling: Disabled</option>
+        </select>
+        <div style="display:flex; gap:6px;">
+          <button class="btn-primary" style="flex:1; padding:6px;" onclick="createProject()">Create</button>
+          <button class="btn-sm" style="flex:1;" onclick="toggleNewProjectDrawer(false)">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="projectsList" class="projects-list"></div>
+
+    <div class="side-footer">
+      <div id="hostInfo">Ollama: connecting...</div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-sm" style="flex:1" onclick="unloadModels()">Unload VRAM</button>
+        <button class="btn-sm" style="flex:1" onclick="clearSessionChat()">Clear Chat</button>
+      </div>
+      <button class="btn-exit" onclick="exitServer()">Exit Server</button>
+    </div>
+  </aside>
+
+  <!-- Chat / Workspace View -->
+  <div id="viewChat" class="view active">
+    <header>
+      <div class="proj-bar">
+        <span id="activeProjectBadge" class="active-proj-badge" title="Active Project">📁 Project</span>
+        <label for="projectInput" style="font-size:12px; color:var(--muted);">Dir:</label>
+        <input id="projectInput" class="input-box proj-input" type="text" placeholder="Project folder path on PC..." />
+        <button class="btn-sm" onclick="saveProjectPath()">Set</button>
+        <select id="projectGrillingSelect" class="input-box" onchange="changeProjectGrilling(this.value)" title="Per-project Grilling & Project Brief override">
+          <option value="inherit">Grilling: Inherit</option>
+          <option value="enabled">Grilling: On</option>
+          <option value="disabled">Grilling: Off</option>
+        </select>
+      </div>
+      <div class="toolbar-group">
+        <div id="profilePills" class="toolbar-group"></div>
+        <label class="toggle-label" title="When checked, write, edit, delete, command, and app actions pause for your approval">
+          <input id="approvalToggle" type="checkbox" checked onchange="toggleApproval(this.checked)" />
+          <span>Require Approval</span>
+        </label>
+      </div>
+    </header>
+
+    <main id="stream">
+      <div id="container" class="container"></div>
+    </main>
+
+    <div class="composer-wrap">
+      <div class="composer-box">
+        <div id="voicePanel" class="voice-panel" data-state="idle">
+          <span id="voicePanelText">Voice mode</span>
+          <div class="vp-meter"><div id="voiceLevel" class="vp-level"></div></div>
+          <button class="vp-btn" onclick="stopSpeaking()" title="Skip the spoken reply">Skip</button>
+          <button class="vp-btn" onclick="stopVoiceMode()">End</button>
+        </div>
+        <div id="audioStatus" class="audio-status"></div>
+        <div id="attachmentsBar" class="attachments-bar"></div>
+        <div class="composer-main">
+          <textarea id="promptInput" aria-label="Message your project agent" placeholder="Message your project agent... (Enter to send, Shift+Enter for newline)"></textarea>
+        </div>
+        <div class="composer-actions">
+          <div class="upload-btns">
+            <input id="fileInput" type="file" aria-label="Upload files" multiple hidden onchange="handleFilesSelected(this.files, 'file')" />
+            <input id="imageInput" type="file" aria-label="Upload images" accept="image/*" multiple hidden onchange="handleFilesSelected(this.files, 'image')" />
+            <input id="videoInput" type="file" aria-label="Upload videos" accept="video/*" multiple hidden onchange="handleFilesSelected(this.files, 'video')" />
+            <input id="audioInput" type="file" aria-label="Upload audio" accept="audio/*" multiple hidden onchange="handleFilesSelected(this.files, 'audio')" />
+
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">+ File</button>
+            <button id="imgUploadBtn" class="upload-btn" onclick="document.getElementById('imageInput').click()">+ Image</button>
+            <button id="vidUploadBtn" class="upload-btn" onclick="document.getElementById('videoInput').click()">+ Video</button>
+            <button id="audUploadBtn" class="upload-btn" onclick="document.getElementById('audioInput').click()">+ Audio</button>
+            <button id="voiceBtn" class="upload-btn" onclick="toggleVoiceRecording()" title="Record a voice message, then press Send">🎙 Voice</button>
+            <button id="voiceModeBtn" class="upload-btn" onclick="toggleVoiceMode()" title="Hands-free conversation: talk, the model answers out loud">🗣 Voice Mode</button>
+            <button id="readAloudBtn" class="upload-btn" onclick="toggleReadAloud()" title="Read assistant replies out loud">🔊 Read aloud: off</button>
+          </div>
+          <div class="send-group">
+            <button id="stopBtn" class="stop-btn" onclick="stopGeneration()" title="Stop thinking/speaking and discard partial output">⏹ Stop</button>
+            <button id="sendBtn" class="send-btn" onclick="sendMessage()">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model vs. PC Fit Calculator View -->
+  <div id="viewCalc" class="view">
+    <header>
+      <strong style="font-size:14px;">Model vs. PC Compatibility Calculator & Optimization Guide</strong>
+      <div class="toolbar-group">
+        <button class="btn-sm" onclick="autoDetectPcHardware()">Auto-Detect My PC</button>
+        <button class="btn-primary" onclick="savePcSpecsToConfig()">Save My PC Specs</button>
+      </div>
+    </header>
+
+    <div class="panel-scroll">
+      <div class="panel-wrap">
+        <div id="calcStatus" class="status-banner" style="display:none;"></div>
+
+        <div class="card">
+          <h3>1. My PC Hardware Specs (Saved in models.json)</h3>
+          <div class="card-sub">Used as your baseline hardware profile whenever you evaluate a model before downloading or running it.</div>
+          <div class="grid-3">
+            <label class="field">
+              <span>GPU Model</span>
+              <input id="pcGpuName" class="input-box" type="text" placeholder="e.g. RTX 4070 / RX 7800 XT" />
+            </label>
+            <label class="field">
+              <span>Dedicated VRAM (GB)</span>
+              <input id="pcVramGb" class="input-box" type="number" step="0.5" min="0" max="512" />
+            </label>
+            <label class="field">
+              <span>System RAM (GB)</span>
+              <input id="pcRamGb" class="input-box" type="number" step="1" min="2" max="2048" />
+            </label>
+            <label class="field">
+              <span>CPU Model</span>
+              <input id="pcCpuName" class="input-box" type="text" placeholder="e.g. Ryzen 7 7800X3D" />
+            </label>
+            <label class="field">
+              <span>CPU Logical Cores</span>
+              <input id="pcCpuCores" class="input-box" type="number" min="1" max="256" />
+            </label>
+            <label class="field">
+              <span>Free Disk Space (GB)</span>
+              <input id="pcStorageGb" class="input-box" type="number" step="1" min="1" max="50000" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>2. Candidate Model Specs (Read Online or Installed in Ollama)</h3>
+          <div class="card-sub">Enter specs from Hugging Face / Ollama model cards, or auto-fill from an Ollama model tag.</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+            <label class="field" style="flex:1; min-width:220px;">
+              <span>Model Name or Ollama Tag</span>
+              <input id="calcModelName" class="input-box" type="text" placeholder="e.g. qwen3.8:27b or qwen3-coder:30b-a3b" />
+            </label>
+            <button class="btn-sm" style="height:32px;" onclick="inspectModelSpecs()">Auto-Fill from Tag / Ollama</button>
+          </div>
+
+          <div class="grid-3">
+            <label class="field">
+              <span>Architecture</span>
+              <select id="calcArch" class="input-box" onchange="onCalcArchChange()">
+                <option value="dense">Dense (All params active)</option>
+                <option value="moe">MoE (Mixture of Experts)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Total Parameters (Billions)</span>
+              <input id="calcTotalParams" class="input-box" type="number" step="0.1" min="0.1" max="2000" value="27" oninput="onCalcTotalParamsInput()" />
+            </label>
+            <label class="field">
+              <span>Active Parameters / Token (B)</span>
+              <input id="calcActiveParams" class="input-box" type="number" step="0.1" min="0.1" max="2000" value="27" />
+            </label>
+            <label class="field">
+              <span>Quantization</span>
+              <select id="calcQuant" class="input-box">
+                <option value="Q4_K_M" selected>Q4_K_M (Recommended 4-bit)</option>
+                <option value="IQ4_XS">IQ4_XS (Compact 4-bit)</option>
+                <option value="Q5_K_M">Q5_K_M (High-quality 5-bit)</option>
+                <option value="Q6_K">Q6_K (Near-lossless 6-bit)</option>
+                <option value="Q8_0">Q8_0 (8-bit)</option>
+                <option value="Q3_K_M">Q3_K_M (3-bit fallback)</option>
+                <option value="Q2_K">Q2_K (Ultra-compact 2-bit)</option>
+                <option value="FP16">FP16 / BF16 (16-bit unquantized)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Target Context (num_ctx)</span>
+              <input id="calcNumCtx" class="input-box" type="number" step="1024" min="1024" max="262144" value="16384" />
+            </label>
+            <label class="field">
+              <span>KV Cache Precision</span>
+              <select id="calcKvType" class="input-box">
+                <option value="fp16" selected>FP16 (Ollama Default)</option>
+                <option value="q8_0">Q8_0 (Flash Attention -50% KV)</option>
+                <option value="q4_0">Q4_0 (Flash Attention -72% KV)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Total Layers (0 = auto-estimate)</span>
+              <input id="calcLayers" class="input-box" type="number" min="0" max="256" value="0" />
+            </label>
+            <label class="field">
+              <span>Stated Memory Req GB (0 = calc)</span>
+              <input id="calcExplicitMem" class="input-box" type="number" step="0.1" min="0" max="2000" value="0" />
+            </label>
+            <label class="field">
+              <span>Stated Storage Req GB (0 = calc)</span>
+              <input id="calcExplicitStorage" class="input-box" type="number" step="0.1" min="0" max="2000" value="0" />
+            </label>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button class="btn-primary" onclick="evaluateModelFit()">Calculate Fit Score & Optimization Guide</button>
+          </div>
+        </div>
+
+        <div id="calcResultsCard" class="card" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <h3>3. Compatibility Score & Scenario Implementation Guide</h3>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:12px; color:var(--muted);">Apply recommended settings to:</span>
+              <select id="calcTargetProfile" class="input-box"></select>
+              <button class="btn-sm" onclick="applyRecommendedCalcToProfile()">Apply Top Scenario</button>
+            </div>
+          </div>
+
+          <div id="calcScoreHero" class="score-hero"></div>
+          <div id="calcMemBreakdown" class="mem-bar-wrap"></div>
+          <div id="calcScenariosList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings View -->
+  <div id="viewSettings" class="view">
+    <header>
+      <strong style="font-size:14px;">Agent & Models Configuration (models.json)</strong>
+      <div class="toolbar-group">
+        <button class="btn-sm" onclick="detectOllamaModels()">Detect Installed Models</button>
+        <button class="btn-primary" onclick="saveAllSettings()">Save Settings</button>
+      </div>
+    </header>
+
+    <div class="panel-scroll">
+      <div class="panel-wrap">
+        <div id="settingsStatus" class="status-banner" style="display:none;"></div>
+
+        <div class="card">
+          <h3>Global Agent & Tool-Use System Prompt (Highest Priority — All Profiles)</h3>
+          <div class="card-sub">Injected at the very top of every model profile before role instructions. Controls tool execution discipline so models invoke tools immediately instead of stalling or narrating.</div>
+          <textarea id="cfgGlobalAgentPrompt" style="min-height:130px; font-size:12.5px; line-height:1.45; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-family:ui-monospace, monospace;"></textarea>
+        </div>
+
+        <div class="card">
+          <h3>Connection, Defaults & Global Temperature</h3>
+          <div class="grid-2">
+            <label class="field">
+              <span>Ollama Host URL</span>
+              <input id="cfgHost" class="input-box" type="text" placeholder="http://127.0.0.1:11434" />
+            </label>
+            <label class="field">
+              <span>Default Project Directory</span>
+              <input id="cfgDefaultProj" class="input-box" type="text" placeholder="./my_project" />
+            </label>
+            <label class="field">
+              <span>Default Profile</span>
+              <select id="cfgDefaultProfile" class="input-box"></select>
+            </label>
+            <label class="field">
+              <span>Global Temperature (All Models)</span>
+              <input id="cfgTemp" class="input-box" type="number" step="0.05" min="0" max="2" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              <span>Default Role System Prompt (used when a profile leaves its Role Prompt blank)</span>
+              <textarea id="cfgDefaultPrompt" style="min-height:60px; font-size:12.5px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px;"></textarea>
+            </label>
+            <div class="field" style="grid-column: 1 / -1;">
+              <span>Installed Models on This PC</span>
+              <div id="installedModelsBox" style="font-family:monospace; font-size:12px; color:var(--text); padding-top:4px;">Click "Detect Installed Models"</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Electricity Cost Tracking (Per-Message Telemetry)</h3>
+          <div class="toolbar-group">
+            <label class="toggle-label"><input id="cfgCostEnabled" type="checkbox" /> <span>Display Tokens/sec & Electricity Cost on Messages</span></label>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>PC Power Draw Under Load (Watts)</span>
+              <input id="cfgPcWatts" class="input-box" type="number" min="10" max="3000" step="5" />
+            </label>
+            <label class="field">
+              <span>Electricity Price (per kWh)</span>
+              <input id="cfgKwhPrice" class="input-box" type="number" min="0" max="10" step="0.01" />
+            </label>
+            <label class="field">
+              <span>Currency Symbol</span>
+              <input id="cfgCurrency" class="input-box" type="text" maxlength="4" placeholder="$ or €" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Grilling & Small-Model Project Brief (Global Default)</h3>
+          <div class="card-sub">Controls both the Goal-Alignment Grilling rule and the background Project Brief scribe. Individual projects can inherit this setting or override it to On/Off.</div>
+          <div class="toolbar-group">
+            <label class="toggle-label"><input id="cfgGbEnabled" type="checkbox" /> <span>Enable Project Brief & Grilling Globally</span></label>
+            <label class="toggle-label"><input id="cfgGrillAmbiguous" type="checkbox" /> <span>Grill on Ambiguous / Broad Goals</span></label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>Scribe / Grill Model (small/fast model)</span>
+              <input id="cfgGbModel" class="input-box" type="text" placeholder="e.g. qwen3.5:4b" />
+            </label>
+            <label class="field">
+              <span>Brief File Path (relative to project dir or full path)</span>
+              <input id="cfgGbPath" class="input-box" type="text" placeholder=".local_studio/project_brief.md" />
+            </label>
+            <label class="field">
+              <span>Scribe Context Limit (num_ctx)</span>
+              <input id="cfgGbCtx" class="input-box" type="number" min="1024" max="131072" />
+            </label>
+            <label class="field">
+              <span>Scribe Keep Alive</span>
+              <input id="cfgGbKeep" class="input-box" type="text" placeholder="15m" />
+            </label>
+            <label class="field">
+              <span>Scribe GPU Layers (num_gpu: -1 auto, 0 CPU)</span>
+              <input id="cfgGbGpu" class="input-box" type="number" min="-1" max="999" />
+            </label>
+            <label class="field">
+              <span>Scribe CPU Threads (num_thread: 0 auto)</span>
+              <input id="cfgGbThread" class="input-box" type="number" min="0" max="256" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Human Approval & Automation Gates</h3>
+          <div class="toolbar-group">
+            <label class="toggle-label"><input id="cfgReqAppr" type="checkbox" /> <span>Master Require Approval</span></label>
+            <label class="toggle-label"><input id="cfgApprWrite" type="checkbox" /> <span>Approve File Writes</span></label>
+            <label class="toggle-label"><input id="cfgApprEdit" type="checkbox" /> <span>Approve File Edits (Patch)</span></label>
+            <label class="toggle-label"><input id="cfgApprDelete" type="checkbox" /> <span>Approve Deletes</span></label>
+            <label class="toggle-label"><input id="cfgApprCommand" type="checkbox" /> <span>Approve Run Command</span></label>
+            <label class="toggle-label"><input id="cfgApprApp" type="checkbox" /> <span>Approve Run App</span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Filesystem & Agent Limits</h3>
+          <div class="grid-2">
+            <label class="field">
+              <span>Max Agent Tool Steps per Turn</span>
+              <input id="cfgMaxSteps" class="input-box" type="number" min="1" max="50" />
+            </label>
+            <label class="field">
+              <span>Max Output Tokens per Step (num_predict)</span>
+              <input id="cfgMaxOutputTokens" class="input-box" type="number" min="256" max="65536" />
+            </label>
+            <label class="field">
+              <span>Command Timeout (seconds)</span>
+              <input id="cfgCmdTimeout" class="input-box" type="number" min="3" max="300" />
+            </label>
+            <label class="field">
+              <span>Max Read Chars per File</span>
+              <input id="cfgMaxRead" class="input-box" type="number" min="500" max="100000" />
+            </label>
+            <label class="field">
+              <span>Max Write Chars per File</span>
+              <input id="cfgMaxWrite" class="input-box" type="number" min="500" max="200000" />
+            </label>
+            <label class="field">
+              <span>Max Directory Entries</span>
+              <input id="cfgMaxList" class="input-box" type="number" min="10" max="1000" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              <span>Allowed Read Roots (comma-separated, blank = entire PC)</span>
+              <input id="cfgReadRoots" class="input-box" type="text" placeholder="Leave blank to allow reading any folder on PC" />
+            </label>
+            <label class="field" style="grid-column: 1 / -1;">
+              <span>Ignored Directories (comma-separated)</span>
+              <input id="cfgIgnoredDirs" class="input-box" type="text" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3>Model Profiles (GPU / RAM / CPU Load & Role Prompts)</h3>
+            <button class="btn-sm" onclick="addProfileBlock()">+ Add Profile</button>
+          </div>
+          <div id="profilesEditor" style="display:flex; flex-direction:column; gap:12px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const containerEl = document.getElementById("container");
+    const streamEl = document.getElementById("stream");
+    const promptEl = document.getElementById("promptInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const attachmentsBar = document.getElementById("attachmentsBar");
+
+    let currentState = null;
+    let installedModels = [];
+    let stagedAttachments = [];
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let thinkingStartedAt = 0;
+    let thinkingTimer = null;
+    let thinkingSessionId = null;
+    let thinkingActivityItems = [];
+    let activeChatController = null;
+    let activeChatRequestId = 0;
+    let isGenerating = false;
+    let isSpeakingNow = false;
+    let renderFrame = 0;
+    let activityPoll = null;
+    let lastCalcEvaluation = null;
+
+    let audioServices = { mode: "none" };
+    let speakReplies = false;
+    try { speakReplies = localStorage.getItem("ls_speak") === "1"; } catch (e) {}
+    let recTimer = null;
+    let recStartedAt = 0;
+    let currentSpeech = null;
+    let speechGeneration = 0;
+
+    const voiceMode = {
+      active: false, stream: null, ctx: null, analyser: null, rec: null, chunks: [],
+      timer: 0, state: "idle", heard: false, discard: false,
+      t0: 0, lastVoice: 0, voiceStart: 0, noise: 0.004,
+    };
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      }[c]));
+    }
+
+    function renderMarkdown(text) {
+      let src = escapeHtml(String(text || "").replace(/\r\n/g, "\n"));
+      const codeBlocks = [];
+      src = src.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre><code>${code}</code></pre>`);
+        return `\u0000CODE${idx}\u0000`;
+      });
+      src = src.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+      src = src.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      src = src.replace(/\n/g, "<br>");
+      src = src.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => codeBlocks[Number(idx)]);
+      return src;
+    }
+
+    function updateStopButtonVisibility() {
+      const show = isGenerating || isSpeakingNow;
+      stopBtn.classList.toggle("visible", show);
+    }
+
+    function formatStatsBadge(stats) {
+      if (!stats || typeof stats !== "object") return "";
+      const tps = Number(stats.tokens_per_sec || 0);
+      const tok = Number(stats.eval_count || 0);
+      const dur = Number(stats.duration_sec || 0);
+      const cur = escapeHtml(stats.currency || "$");
+      const costVal = Number(stats.cost || 0);
+      const costStr = costVal < 0.01 ? costVal.toFixed(5) : costVal.toFixed(4);
+      const watts = Number(stats.watts || 0);
+      const kwhPrice = Number(stats.kwh_price || 0);
+      const promptTok = Number(stats.prompt_eval_count || 0);
+      const tooltip = `Speed: ${tps.toFixed(1)} tok/s | Output: ${tok} tokens | Prompt: ${promptTok} tokens | Duration: ${dur.toFixed(2)}s | Electricity: ${cur}${costStr} (${watts}W @ ${cur}${kwhPrice}/kWh)`;
+      return `<span class="msg-stats-chip" title="${escapeHtml(tooltip)}">⚡ ${tps.toFixed(1)} tok/s · ${tok} tok · ${cur}${costStr} · ${dur.toFixed(1)}s</span>`;
+    }
+
+    function scrollBottom(force = false) {
+      const distance = streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight;
+      if (force || distance < 140) streamEl.scrollTop = streamEl.scrollHeight;
+    }
+
+    async function switchTab(tab) {
+      document.getElementById("tabChat").classList.toggle("active", tab === "chat");
+      document.getElementById("tabCalc").classList.toggle("active", tab === "calc");
+      document.getElementById("tabSettings").classList.toggle("active", tab === "settings");
+      document.getElementById("viewChat").classList.toggle("active", tab === "chat");
+      document.getElementById("viewCalc").classList.toggle("active", tab === "calc");
+      document.getElementById("viewSettings").classList.toggle("active", tab === "settings");
+      if (tab === "settings") {
+        await refreshState();
+        if (currentState?.config) populateSettingsForm(currentState.config);
+        detectOllamaModels();
+      } else if (tab === "calc") {
+        await refreshState();
+        if (currentState?.config) populateCalculatorFromConfig(currentState.config);
+      }
+    }
+
+    function applyCapabilitiesToUI(caps) {
+      const badge = document.getElementById("capsBadge");
+      const imgBtn = document.getElementById("imgUploadBtn");
+      const vidBtn = document.getElementById("vidUploadBtn");
+      const audBtn = document.getElementById("audUploadBtn");
+      const recBtn = document.getElementById("voiceBtn");
+      const vmBtn = document.getElementById("voiceModeBtn");
+      const statusEl = document.getElementById("audioStatus");
+
+      audioServices = currentState?.audio_services || { mode: "none" };
+      const hasVision = Boolean(caps?.vision);
+      const hasTools = caps?.tools !== false;
+      const hasFfmpeg = Boolean(caps?.video_frames);
+      const mode = audioServices.mode;
+
+      const chips = [];
+      if (hasTools) chips.push("tools");
+      if (hasVision) chips.push("vision");
+      if (caps?.audio) chips.push("audio");
+      badge.textContent = chips.length ? chips.join(" + ") : "text";
+
+      imgBtn.disabled = !hasVision;
+      imgBtn.title = hasVision
+        ? "Upload images for active vision model"
+        : "Active model does not support vision; switch to a vision model to attach images";
+
+      vidBtn.title = hasFfmpeg && hasVision
+        ? "Extracts sample frames via ffmpeg for vision model"
+        : "Attaches video file reference (install ffmpeg + vision model for frame inspection)";
+
+      const audioOk = mode !== "none";
+      audBtn.disabled = !audioOk;
+      recBtn.disabled = !audioOk;
+      vmBtn.disabled = !audioOk && !voiceMode.active;
+
+      let text;
+      if (mode === "native") {
+        const unsure = caps.audio_source && caps.audio_source !== "capabilities";
+        text = `🎙 Audio: ${caps.model} hears audio natively` +
+          (unsure ? ` (detected via ${caps.audio_source}, unverified; falls back to a transcript if it fails)` : "");
+      } else if (mode === "transcribe") {
+        text = `🎙 ${caps.model} can't hear audio, so speech is transcribed first (${audioServices.engine}).`;
+        if (audioServices.audio_models?.length) text += ` Audio-capable installed: ${audioServices.audio_models.join(", ")}.`;
+      } else {
+        text = `🎙 Audio unavailable: ${caps?.model || "this model"} can't hear audio and no transcriber was found. ` +
+          (audioServices.audio_models?.length
+            ? `Installed audio models: ${audioServices.audio_models.join(", ")} (use one in a profile). `
+            : "Pull an audio model (e.g. gemma4:e4b) or ") +
+          "pip install faster-whisper.";
+      }
+      text += audioServices.tts_model ? ` · 🔊 Voice: ${audioServices.tts_model}` : " · 🔊 Voice: browser speech";
+      statusEl.textContent = text;
+    }
+
+    function renderState(state) {
+      currentState = state;
+      const cfg = state.config || {};
+      const sess = state.active_session;
+      const activeProj = state.active_project;
+      const activeTurn = sess?.active_turn;
+
+      document.getElementById("hostInfo").textContent = `Host: ${cfg.ollama_host || ""}`;
+      document.getElementById("approvalToggle").checked = Boolean(cfg.approval?.require_approval);
+      document.getElementById("projectInput").value = activeProj?.project_root || sess?.project_root || "";
+
+      const projBadge = document.getElementById("activeProjectBadge");
+      if (projBadge && activeProj) {
+        projBadge.textContent = `📁 ${activeProj.name}`;
+        projBadge.title = `Active Project: ${activeProj.name} (${activeProj.project_root})`;
+      }
+
+      const grillSel = document.getElementById("projectGrillingSelect");
+      if (grillSel && activeProj) {
+        const globalOn = cfg.grilling_and_brief?.enabled !== false;
+        grillSel.options[0].textContent = `Grilling: Inherit (${globalOn ? "On" : "Off"})`;
+        grillSel.value = activeProj.grilling_mode || "inherit";
+      }
+
+      applyCapabilitiesToUI(state.active_capabilities);
+
+      // Render Nested Projects & Sessions Tree
+      const listEl = document.getElementById("projectsList");
+      listEl.innerHTML = "";
+      for (const proj of state.projects || []) {
+        const isProjActive = activeProj && proj.id === activeProj.id;
+        const group = document.createElement("div");
+        group.className = "project-group" + (isProjActive ? " active-proj" : "");
+
+        const pHead = document.createElement("div");
+        pHead.className = "project-header";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "project-title-wrap";
+
+        const chev = document.createElement("span");
+        chev.className = "proj-chevron";
+        chev.textContent = proj.collapsed ? "▸" : "▾";
+
+        const nameBlock = document.createElement("div");
+        nameBlock.className = "proj-name-block";
+
+        const grillTag = proj.grilling_mode === "enabled" ? " 🔥" : proj.grilling_mode === "disabled" ? " 🚫" : "";
+        const nameEl = document.createElement("div");
+        nameEl.className = "project-name";
+        nameEl.innerHTML = `<span>📁 ${escapeHtml(proj.name)}${grillTag}</span>`;
+        nameEl.ondblclick = (e) => {
+          e.stopPropagation();
+          startRenameProject(proj.id, proj.name, nameEl);
+        };
+
+        const pathSub = document.createElement("div");
+        pathSub.className = "project-path-sub";
+        pathSub.textContent = proj.project_root || "";
+
+        nameBlock.append(nameEl, pathSub);
+        titleWrap.append(chev, nameBlock);
+        titleWrap.onclick = () => toggleProjectCollapse(proj.id, !proj.collapsed);
+
+        const actions = document.createElement("div");
+        actions.className = "proj-actions";
+
+        const addSessBtn = document.createElement("button");
+        addSessBtn.className = "icon-btn add";
+        addSessBtn.title = `New session inside ${proj.name}`;
+        addSessBtn.textContent = "+";
+        addSessBtn.onclick = (e) => {
+          e.stopPropagation();
+          createNestedSession(proj.id);
+        };
+
+        const editProjBtn = document.createElement("button");
+        editProjBtn.className = "icon-btn";
+        editProjBtn.title = "Rename project";
+        editProjBtn.textContent = "✎";
+        editProjBtn.onclick = (e) => {
+          e.stopPropagation();
+          startRenameProject(proj.id, proj.name, nameEl);
+        };
+
+        const delProjBtn = document.createElement("button");
+        delProjBtn.className = "icon-btn del";
+        delProjBtn.title = "Delete project and all sessions inside it";
+        delProjBtn.textContent = "✕";
+        delProjBtn.onclick = (e) => {
+          e.stopPropagation();
+          deleteProject(proj.id, proj.name, proj.session_count || 0);
+        };
+
+        actions.append(addSessBtn, editProjBtn, delProjBtn);
+        pHead.append(titleWrap, actions);
+        group.appendChild(pHead);
+
+        const sessWrap = document.createElement("div");
+        sessWrap.className = "project-sessions" + (proj.collapsed ? " collapsed" : "");
+
+        for (const s of proj.sessions || []) {
+          const row = document.createElement("div");
+          row.className = "session-item" + (sess && s.id === sess.id ? " active" : "");
+
+          const info = document.createElement("div");
+          info.className = "session-info";
+          info.innerHTML = `
+            <div class="session-title">${escapeHtml(s.title)}</div>
+            <div class="session-meta">${escapeHtml(s.profile)} · ${Number(s.message_count || 0)} msgs</div>
+          `;
+          info.onclick = () => activateSession(s.id);
+          info.querySelector(".session-title").ondblclick = (e) => {
+            e.stopPropagation();
+            startRenameSession(s.id, s.title, info.querySelector(".session-title"));
+          };
+
+          const editBtn = document.createElement("button");
+          editBtn.className = "icon-btn";
+          editBtn.title = "Rename session";
+          editBtn.textContent = "✎";
+          editBtn.onclick = (e) => {
+            e.stopPropagation();
+            startRenameSession(s.id, s.title, info.querySelector(".session-title"));
+          };
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "icon-btn del";
+          delBtn.title = "Delete session";
+          delBtn.textContent = "✕";
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            deleteSession(s.id);
+          };
+
+          row.append(info, editBtn, delBtn);
+          sessWrap.appendChild(row);
+        }
+
+        group.appendChild(sessWrap);
+        listEl.appendChild(group);
+      }
+
+      // Render Profile Pills
+      const pillsEl = document.getElementById("profilePills");
+      pillsEl.innerHTML = "";
+      for (const [name, info] of Object.entries(cfg.profiles || {})) {
+        const btn = document.createElement("button");
+        btn.className = "pill" + (sess && name === sess.profile ? " active" : "");
+        const pc = state.profile_capabilities?.[name];
+        const marks = pc ? `${pc.audio ? " 🎙" : ""}${pc.vision ? " 👁" : ""}` : "";
+        btn.textContent = `${name} · ${info.model}${marks}`;
+        btn.title = `ctx=${info.num_ctx} | gpu=${info.num_gpu ?? -1} | threads=${info.num_thread || "auto"} | keep_alive=${info.keep_alive}`;
+        btn.onclick = () => selectProfile(name);
+        pillsEl.appendChild(btn);
+      }
+
+      // Render Messages
+      containerEl.innerHTML = "";
+      for (const m of sess?.messages || []) {
+        if (m.role === "user") {
+          const shown = m.display_text || (m.attachments?.length ? `${m.display_text || ""} [${m.attachments.join(", ")}]`.trim() : m.content);
+          appendUserBubble(shown);
+        } else if (m.role === "assistant") {
+          const label = m.model ? `${m.profile || sess.profile} · ${m.model}` : (m.profile || sess.profile);
+          appendAssistantBubble(m.content, label, m.steps || [], m.stats || null);
+        }
+      }
+
+      if (sess && activeTurn && (activeTurn.started_at || activeTurn.status || activeTurn.activity?.length)) {
+        setThinkingStatus(
+          activeTurn.status || "Working…",
+          false,
+          sess.id,
+          activeTurn.started_at || null,
+          activeTurn.activity || []
+        );
+      } else if (sess && thinkingSessionId === sess.id && thinkingStartedAt) {
+        clearThinkingStatus(sess.id);
+      } else {
+        const existingPanel = document.getElementById("thinkingStatus");
+        if (existingPanel) existingPanel.remove();
+      }
+
+      scrollBottom(true);
+      syncActivityPolling(state);
+    }
+
+    function syncActivityPolling(state) {
+      if (activityPoll) { clearInterval(activityPoll); activityPoll = null; }
+      const turn = state?.active_session?.active_turn;
+      if (turn && (turn.started_at || turn.status || turn.activity?.length)) {
+        const sessionId = state.active_session.id;
+        activityPoll = setInterval(async () => {
+          if (currentState?.active_session?.id !== sessionId) return;
+          try {
+            const res = await fetch(`/api/state?session_id=${encodeURIComponent(sessionId)}`, { cache: "no-store" });
+            if (!res.ok) return;
+            const latest = await res.json();
+            if (currentState?.active_session?.id !== sessionId) return;
+            const previousCount = currentState.active_session.messages?.length || 0;
+            const nextCount = latest.active_session.messages?.length || 0;
+            currentState.active_session.active_turn = latest.active_session.active_turn;
+            if (previousCount !== nextCount) {
+              renderState(latest);
+            } else if (latest.active_session.active_turn && (latest.active_session.active_turn.started_at || latest.active_session.active_turn.status)) {
+              setThinkingStatus(
+                latest.active_session.active_turn.status || "Working…",
+                false,
+                sessionId,
+                latest.active_session.active_turn.started_at || null,
+                latest.active_session.active_turn.activity || []
+              );
+            } else {
+              clearThinkingStatus(sessionId);
+              syncActivityPolling(latest);
+            }
+          } catch (_) {}
+        }, 1800);
+      }
+    }
+
+    // --- Projects & Nested Sessions Actions ---
+
+    function toggleNewProjectDrawer(forceState) {
+      const drawer = document.getElementById("newProjectDrawer");
+      const open = typeof forceState === "boolean" ? forceState : !drawer.classList.contains("open");
+      drawer.classList.toggle("open", open);
+      if (open) {
+        document.getElementById("newProjNameInput").value = "";
+        document.getElementById("newProjDirInput").value = currentState?.config?.default_project_root || "./my_project";
+        document.getElementById("newProjGrillInput").value = "inherit";
+        document.getElementById("newProjNameInput").focus();
+      }
+    }
+
+    async function createProject() {
+      const name = document.getElementById("newProjNameInput").value.trim();
+      const project_root = document.getElementById("newProjDirInput").value.trim();
+      const grilling_mode = document.getElementById("newProjGrillInput").value;
+      try {
+        await switchTab("chat");
+        const res = await fetch("/api/projects", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: name || null, project_root: project_root || null, grilling_mode }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        toggleNewProjectDrawer(false);
+        renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not create project: ${err.message}`, "system");
+      }
+    }
+
+    async function toggleProjectCollapse(projectId, collapsed) {
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ collapsed }),
+        });
+        if (res.ok) renderState(await res.json());
+      } catch (_) {}
+    }
+
+    async function changeProjectGrilling(mode) {
+      const projId = currentState?.active_project?.id;
+      if (!projId) return;
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(projId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ grilling_mode: mode }),
+        });
+        if (res.ok) renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not update project grilling setting: ${err.message}`, "system");
+      }
+    }
+
+    function startRenameProject(projectId, currentName, titleEl) {
+      const input = document.createElement("input");
+      input.className = "inline-rename-input";
+      input.value = currentName;
+      input.maxLength = 80;
+      titleEl.replaceWith(input);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = async (save) => {
+        if (done) return;
+        done = true;
+        const next = input.value.trim();
+        if (save && next && next !== currentName) {
+          try {
+            const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: next }),
+            });
+            if (res.ok) {
+              renderState(await res.json());
+              return;
+            }
+          } catch (_) {}
+        }
+        if (currentState) renderState(currentState);
+      };
+      input.onclick = (e) => e.stopPropagation();
+      input.ondblclick = (e) => e.stopPropagation();
+      input.onkeydown = (e) => {
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+      };
+      input.onblur = () => finish(true);
+    }
+
+    async function deleteProject(projectId, name, count) {
+      if (!confirm(`Delete project "${name}" and all ${count} nested session(s) inside it?`)) return;
+      try {
+        const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}`, { method: "DELETE", cache: "no-store" });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
+        renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not delete project: ${err.message}`, "system");
+      }
+    }
+
+    async function createNestedSession(projectId) {
+      try {
+        await switchTab("chat");
+        const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/sessions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+        promptEl.focus();
+      } catch (err) {
+        appendAssistantBubble(`Could not create session: ${err.message}`, "system");
+      }
+    }
+
+    async function activateSession(id) {
+      try {
+        await switchTab("chat");
+        const res = await fetch(`/api/sessions/${encodeURIComponent(id)}/activate`, { method: "POST", cache: "no-store" });
+        if (!res.ok) throw new Error(`Could not open chat (HTTP ${res.status})`);
+        renderState(await res.json());
+        promptEl.focus();
+      } catch (err) {
+        appendAssistantBubble(`Could not switch session: ${err.message}`, "system");
+      }
+    }
+
+    function startRenameSession(id, currentTitle, titleEl) {
+      const input = document.createElement("input");
+      input.className = "inline-rename-input";
+      input.value = currentTitle;
+      input.maxLength = 80;
+      titleEl.replaceWith(input);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = async (save) => {
+        if (done) return;
+        done = true;
+        const next = input.value.trim();
+        if (save && next && next !== currentTitle) {
+          try {
+            const res = await fetch(`/api/sessions/${encodeURIComponent(id)}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title: next }),
+            });
+            if (res.ok) {
+              renderState(await res.json());
+              return;
+            }
+          } catch (_) {}
+        }
+        if (currentState) renderState(currentState);
+      };
+      input.onclick = (e) => e.stopPropagation();
+      input.ondblclick = (e) => e.stopPropagation();
+      input.onkeydown = (e) => {
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+      };
+      input.onblur = () => finish(true);
+    }
+
+    async function deleteSession(id) {
+      if (!confirm("Delete this session and its chat history?")) return;
+      try {
+        const res = await fetch(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE", cache: "no-store" });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || `HTTP ${res.status}`);
+        renderState(await res.json());
+      } catch (err) { appendAssistantBubble(`Could not delete session: ${err.message}`, "system"); }
+    }
+
+    async function saveProjectPath() {
+      const projId = currentState?.active_project?.id;
+      if (!projId) return;
+      try {
+        const val = document.getElementById("projectInput").value.trim();
+        const res = await fetch(`/api/projects/${encodeURIComponent(projId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ project_root: val }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not update project path: ${err.message}`, "system");
+      }
+    }
+
+    // --- Attachments & Voice ---
+
+    function renderAttachmentsBar() {
+      if (!stagedAttachments.length) {
+        attachmentsBar.style.display = "none";
+        attachmentsBar.innerHTML = "";
+        return;
+      }
+      attachmentsBar.style.display = "flex";
+      attachmentsBar.innerHTML = "";
+      stagedAttachments.forEach((item, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "att-chip";
+        chip.innerHTML = `<span>${escapeHtml(item.category)}: ${escapeHtml(item.file.name)}</span>`;
+        const rm = document.createElement("button");
+        rm.textContent = "✕";
+        rm.onclick = () => {
+          stagedAttachments.splice(idx, 1);
+          renderAttachmentsBar();
+        };
+        chip.appendChild(rm);
+        attachmentsBar.appendChild(chip);
+      });
+    }
+
+    function encodeWav(float32, rate) {
+      const buffer = new ArrayBuffer(44 + float32.length * 2);
+      const v = new DataView(buffer);
+      const w = (o, str) => { for (let i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); };
+      w(0, "RIFF"); v.setUint32(4, 36 + float32.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+      w(36, "data"); v.setUint32(40, float32.length * 2, true);
+      let off = 44;
+      for (let i = 0; i < float32.length; i++, off += 2) {
+        const x = Math.max(-1, Math.min(1, float32[i]));
+        v.setInt16(off, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+      }
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    async function blobToWav(blob) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      let decoded;
+      try {
+        decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+      } finally {
+        ctx.close();
+      }
+      const rate = 16000;
+      const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
+      const node = off.createBufferSource();
+      node.buffer = decoded;
+      node.connect(off.destination);
+      node.start();
+      const rendered = await off.startRendering();
+      return encodeWav(rendered.getChannelData(0), rate);
+    }
+
+    async function prepareAudioFile(file) {
+      if (file.size > 80 * 1024 * 1024) return file;
+      try {
+        const wav = await blobToWav(file);
+        const base = file.name.replace(/\.[^.]+$/, "") || "audio";
+        return new File([wav], base + ".wav", { type: "audio/wav" });
+      } catch (err) {
+        console.warn("Browser WAV conversion failed; server will try ffmpeg", err);
+        return file;
+      }
+    }
+
+    function pickRecorderMime() {
+      if (!window.MediaRecorder) return "";
+      for (const t of ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]) {
+        if (MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return "";
+    }
+
+    function extForMime(type) {
+      return type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm";
+    }
+
+    async function handleFilesSelected(fileList, category) {
+      const files = Array.from(fileList || []);
+      for (const f of files) {
+        const file = category === "audio" ? await prepareAudioFile(f) : f;
+        stagedAttachments.push({ file, category });
+      }
+      renderAttachmentsBar();
+    }
+
+    async function toggleVoiceRecording() {
+      const btn = document.getElementById("voiceBtn");
+      if (voiceMode.active) return;
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        const mime = pickRecorderMime();
+        const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        mediaRecorder = rec;
+        rec.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        rec.onstop = async () => {
+          stream.getTracks().forEach((t) => t.stop());
+          clearInterval(recTimer);
+          recTimer = null;
+          mediaRecorder = null;
+          btn.textContent = "🎙 Voice";
+          btn.classList.remove("recording");
+          const type = rec.mimeType || "audio/webm";
+          const raw = new Blob(recordedChunks, { type });
+          if (!raw.size) return;
+          const file = await prepareAudioFile(new File([raw], `voice_${Date.now()}.${extForMime(type)}`, { type }));
+          stagedAttachments.push({ file, category: "audio" });
+          renderAttachmentsBar();
+        };
+        rec.start();
+        recStartedAt = Date.now();
+        btn.classList.add("recording");
+        recTimer = setInterval(() => {
+          const sec = Math.floor((Date.now() - recStartedAt) / 1000);
+          btn.textContent = `⏹ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+        }, 250);
+      } catch (err) {
+        appendAssistantBubble(`Microphone access error: ${err.message}.`, "system");
+      }
+    }
+
+    function cleanForSpeech(t) {
+      return String(t || "")
+        .replace(/<think>[\s\S]*?<\/think>/g, "")
+        .replace(/```[\s\S]*?```/g, " (code omitted) ")
+        .replace(/`([^`]+)`/g, "$1")
+        .replace(/\*\*|__|^#+\s?/gm, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 3500);
+    }
+
+    function stopSpeaking() {
+      speechGeneration += 1;
+      isSpeakingNow = false;
+      updateStopButtonVisibility();
+      if (currentSpeech) {
+        try { currentSpeech.cancel(); } catch (_) {}
+        currentSpeech = null;
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+
+    async function speakText(text) {
+      const clean = cleanForSpeech(text);
+      if (!clean) return;
+      stopSpeaking();
+      const gen = speechGeneration;
+      isSpeakingNow = true;
+      updateStopButtonVisibility();
+
+      try {
+        if (audioServices.tts_model) {
+          try {
+            const res = await fetch("/api/tts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: clean }),
+            });
+            if (gen !== speechGeneration) return;
+            if (res.ok) {
+              const url = URL.createObjectURL(await res.blob());
+              if (gen !== speechGeneration) {
+                URL.revokeObjectURL(url);
+                return;
+              }
+              await new Promise((resolve) => {
+                const a = new Audio(url);
+                currentSpeech = { cancel: () => { a.pause(); resolve(); } };
+                a.onended = resolve;
+                a.onerror = resolve;
+                a.play().catch(resolve);
+              });
+              URL.revokeObjectURL(url);
+              if (currentSpeech) currentSpeech = null;
+              return;
+            }
+          } catch (err) {
+            console.warn("Ollama TTS failed; using browser voice", err);
+          }
+        }
+
+        if (gen !== speechGeneration) return;
+        if ("speechSynthesis" in window) {
+          await new Promise((resolve) => {
+            const u = new SpeechSynthesisUtterance(clean);
+            currentSpeech = { cancel: () => { try { window.speechSynthesis.cancel(); } catch (_) {} resolve(); } };
+            u.onend = resolve;
+            u.onerror = resolve;
+            window.speechSynthesis.speak(u);
+          });
+          if (currentSpeech) currentSpeech = null;
+        }
+      } finally {
+        if (gen === speechGeneration) {
+          isSpeakingNow = false;
+          updateStopButtonVisibility();
+        }
+      }
+    }
+
+    function updateReadAloudBtn() {
+      document.getElementById("readAloudBtn").textContent = `🔊 Read aloud: ${speakReplies ? "on" : "off"}`;
+    }
+
+    function toggleReadAloud() {
+      speakReplies = !speakReplies;
+      try { localStorage.setItem("ls_speak", speakReplies ? "1" : "0"); } catch (e) {}
+      if (!speakReplies) stopSpeaking();
+      updateReadAloudBtn();
+    }
+
+    function setVoiceState(state, text) {
+      voiceMode.state = state;
+      const labels = { listening: "🎙 Listening… just talk", hearing: "🟢 Hearing you…", thinking: "💭 Thinking…", speaking: "🔊 Speaking…", idle: "" };
+      document.getElementById("voicePanelText").textContent = text || labels[state] || "";
+      document.getElementById("voicePanel").dataset.state = state;
+    }
+
+    function toggleVoiceMode() {
+      if (voiceMode.active) stopVoiceMode();
+      else startVoiceMode();
+    }
+
+    async function startVoiceMode() {
+      if (audioServices.mode === "none") {
+        appendAssistantBubble("Voice mode needs an audio-capable model or a transcriber (pip install faster-whisper).", "system");
+        return;
+      }
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+      try {
+        voiceMode.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      } catch (err) {
+        appendAssistantBubble(`Microphone access error: ${err.message}`, "system");
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      voiceMode.ctx = new AC();
+      if (voiceMode.ctx.state === "suspended") await voiceMode.ctx.resume();
+      voiceMode.analyser = voiceMode.ctx.createAnalyser();
+      voiceMode.analyser.fftSize = 1024;
+      voiceMode.ctx.createMediaStreamSource(voiceMode.stream).connect(voiceMode.analyser);
+      voiceMode.active = true;
+      voiceMode.noise = 0.004;
+      document.getElementById("voicePanel").style.display = "flex";
+      const btn = document.getElementById("voiceModeBtn");
+      btn.classList.add("recording");
+      btn.textContent = "⏹ End Voice Mode";
+      voiceListen();
+    }
+
+    function stopVoiceMode() {
+      voiceMode.active = false;
+      clearInterval(voiceMode.timer);
+      voiceMode.timer = 0;
+      try {
+        if (voiceMode.rec && voiceMode.rec.state !== "inactive") {
+          voiceMode.discard = true;
+          voiceMode.rec.stop();
+        }
+      } catch (e) {}
+      voiceMode.rec = null;
+      if (voiceMode.stream) voiceMode.stream.getTracks().forEach((t) => t.stop());
+      try { if (voiceMode.ctx) voiceMode.ctx.close(); } catch (e) {}
+      voiceMode.stream = null;
+      voiceMode.ctx = null;
+      voiceMode.analyser = null;
+      stopSpeaking();
+      document.getElementById("voicePanel").style.display = "none";
+      document.getElementById("voiceLevel").style.width = "0";
+      const btn = document.getElementById("voiceModeBtn");
+      btn.classList.remove("recording");
+      btn.textContent = "🗣 Voice Mode";
+      setVoiceState("idle");
+      if (currentState) applyCapabilitiesToUI(currentState.active_capabilities);
+    }
+
+    function voiceListen() {
+      if (!voiceMode.active) return;
+      voiceMode.chunks = [];
+      voiceMode.heard = false;
+      voiceMode.discard = false;
+      voiceMode.t0 = performance.now();
+
+      const mime = pickRecorderMime();
+      const rec = mime ? new MediaRecorder(voiceMode.stream, { mimeType: mime }) : new MediaRecorder(voiceMode.stream);
+      voiceMode.rec = rec;
+      rec.ondataavailable = (e) => { if (e.data.size) voiceMode.chunks.push(e.data); };
+      rec.onstop = () => voiceUtteranceDone(rec);
+      rec.start(250);
+      setVoiceState("listening");
+
+      clearInterval(voiceMode.timer);
+      const buf = new Float32Array(voiceMode.analyser.fftSize);
+      voiceMode.timer = setInterval(() => {
+        if (!voiceMode.active || voiceMode.rec !== rec || rec.state !== "recording") return;
+        voiceMode.analyser.getFloatTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const rms = Math.sqrt(sum / buf.length);
+        const now = performance.now();
+
+        if (!voiceMode.heard) voiceMode.noise = voiceMode.noise * 0.95 + rms * 0.05;
+        const threshold = Math.max(0.02, voiceMode.noise * 3);
+        document.getElementById("voiceLevel").style.width = Math.min(100, rms * 600) + "%";
+
+        if (rms > threshold) {
+          voiceMode.lastVoice = now;
+          if (!voiceMode.heard) {
+            voiceMode.heard = true;
+            voiceMode.voiceStart = now;
+            setVoiceState("hearing");
+          }
+        }
+        if (voiceMode.heard && now - voiceMode.lastVoice > 1200) { rec.stop(); return; }
+        if (voiceMode.heard && now - voiceMode.voiceStart > 90000) { rec.stop(); return; }
+        if (!voiceMode.heard && now - voiceMode.t0 > 20000) { voiceMode.discard = true; rec.stop(); }
+      }, 60);
+    }
+
+    async function voiceUtteranceDone(rec) {
+      clearInterval(voiceMode.timer);
+      voiceMode.timer = 0;
+      if (!voiceMode.active) return;
+      const spokeMs = voiceMode.heard ? voiceMode.lastVoice - voiceMode.voiceStart : 0;
+      if (voiceMode.discard || !voiceMode.heard || spokeMs < 350) {
+        voiceListen();
+        return;
+      }
+      setVoiceState("thinking", "💭 Processing your voice…");
+      const type = rec.mimeType || "audio/webm";
+      const raw = new Blob(voiceMode.chunks, { type });
+      const file = await prepareAudioFile(new File([raw], `voice_${Date.now()}.${extForMime(type)}`, { type }));
+      const reply = await sendMessage({ fromVoice: true, voiceFile: file });
+      if (!voiceMode.active) return;
+      if (reply) {
+        setVoiceState("speaking");
+        await speakText(reply);
+      }
+      if (voiceMode.active) voiceListen();
+    }
+
+    function appendUserBubble(text, audioUrls = []) {
+      const div = document.createElement("div");
+      div.className = "msg user";
+      if (text) {
+        const t = document.createElement("div");
+        t.textContent = text;
+        div.appendChild(t);
+      }
+      for (const u of audioUrls) {
+        const a = document.createElement("audio");
+        a.controls = true;
+        a.src = u;
+        a.style.cssText = "display:block;margin-top:6px;max-width:100%;";
+        div.appendChild(a);
+      }
+      containerEl.appendChild(div);
+    }
+
+    function appendAssistantBubble(text, badge = "", steps = [], stats = null) {
+      const div = document.createElement("div");
+      div.className = "msg assistant";
+
+      const statsHtml = (currentState?.config?.cost_tracking?.enabled !== false) ? formatStatsBadge(stats) : "";
+      if (badge || statsHtml) {
+        const head = document.createElement("div");
+        head.className = "msg-head";
+        head.innerHTML = `<span>${escapeHtml(badge)}</span>${statsHtml}`;
+        div.appendChild(head);
+      }
+
+      if (steps && steps.length) {
+        const det = document.createElement("details");
+        det.className = "trace";
+        det.innerHTML = `<summary>Tool steps (${steps.length})</summary>`;
+        for (const st of steps) {
+          const item = document.createElement("div");
+          item.className = "trace-item";
+          item.textContent = `• ${st.tool}(${JSON.stringify(st.args)}) -> ${st.summary}`;
+          det.appendChild(item);
+        }
+        div.appendChild(det);
+      }
+
+      const body = document.createElement("div");
+      body.className = "md";
+      body.innerHTML = renderMarkdown(text);
+      div.appendChild(body);
+      containerEl.appendChild(div);
+      return { wrap: div, body };
+    }
+
+    function appendApprovalCard(ev, turnCardsList = null) {
+      const card = document.createElement("div");
+      card.className = "approval-card";
+      if (Array.isArray(turnCardsList)) turnCardsList.push(card);
+
+      const top = document.createElement("div");
+      top.className = "approval-top";
+      top.innerHTML = `<span><strong>${escapeHtml(ev.action)}</strong>: ${escapeHtml(ev.path)}</span>`;
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "8px";
+
+      const yesBtn = document.createElement("button");
+      yesBtn.className = "btn-yes";
+      yesBtn.textContent = "Approve";
+
+      const noBtn = document.createElement("button");
+      noBtn.className = "btn-no";
+      noBtn.textContent = "Reject";
+
+      const submitDecision = async (approved) => {
+        yesBtn.disabled = true;
+        noBtn.disabled = true;
+        try {
+          const res = await fetch(`/api/approve/${encodeURIComponent(ev.id)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ approved }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          actions.innerHTML = approved
+            ? `<span style="color:#56d364">Approved ✓</span>`
+            : `<span style="color:#ff7b72">Rejected ✕</span>`;
+        } catch (err) {
+          yesBtn.disabled = false;
+          noBtn.disabled = false;
+          appendAssistantBubble(`Approval request failed: ${err.message}`, "system");
+        }
+      };
+
+      yesBtn.onclick = () => submitDecision(true);
+      noBtn.onclick = () => submitDecision(false);
+
+      actions.append(yesBtn, noBtn);
+      top.appendChild(actions);
+
+      const pre = document.createElement("pre");
+      pre.className = "diff";
+      for (const line of (ev.diff || "(no diff)").split("\n")) {
+        const lineDiv = document.createElement("div");
+        if (line.startsWith("+") && !line.startsWith("+++")) lineDiv.className = "diff-add";
+        else if (line.startsWith("-") && !line.startsWith("---")) lineDiv.className = "diff-del";
+        else if (line.startsWith("@@")) lineDiv.className = "diff-hunk";
+        lineDiv.textContent = line;
+        pre.appendChild(lineDiv);
+      }
+
+      card.append(top, pre);
+      containerEl.appendChild(card);
+      scrollBottom();
+    }
+
+    async function refreshState() {
+      try {
+        const requestedId = currentState?.active_session?.id;
+        const url = requestedId ? `/api/state?session_id=${encodeURIComponent(requestedId)}` : "/api/state";
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const state = await res.json();
+        if (!requestedId || currentState?.active_session?.id === requestedId) renderState(state);
+      } catch (err) {
+        appendAssistantBubble(`Backend error loading state: ${err.message}`, "system");
+      }
+    }
+
+    async function selectProfile(name) {
+      try {
+        const res = await fetch(`/api/profile/${encodeURIComponent(name)}`, { method: "POST" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not switch profile: ${err.message}`, "system");
+      }
+    }
+
+    async function toggleApproval(checked) {
+      try {
+        const res = await fetch("/api/settings/approval", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ require_approval: checked }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not toggle approval mode: ${err.message}`, "system");
+      }
+    }
+
+    async function unloadModels() {
+      try {
+        const res = await fetch("/api/unload", { method: "POST" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        appendAssistantBubble("Unloaded models from VRAM/RAM.", "system");
+        scrollBottom();
+      } catch (err) {
+        appendAssistantBubble(`Could not unload models: ${err.message}`, "system");
+      }
+    }
+
+    async function clearSessionChat() {
+      try {
+        const res = await fetch("/api/clear", { method: "POST" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+      } catch (err) {
+        appendAssistantBubble(`Could not clear chat: ${err.message}`, "system");
+      }
+    }
+
+    async function exitServer() {
+      stopVoiceMode();
+      if (activityPoll) { clearInterval(activityPoll); activityPoll = null; }
+      try {
+        await fetch("/api/shutdown", { method: "POST" });
+      } catch (_) {}
+
+      try { window.close(); } catch (_) {}
+
+      setTimeout(() => {
+        if (!window.closed) {
+          document.body.innerHTML =
+            `<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#939db0;">` +
+            `<h2 style="color:#f0f3f9;margin:0;">Local Studio Server Stopped</h2>` +
+            `<span>Your browser blocked automatic tab closing; close this tab manually.</span>` +
+            `</div>`;
+        }
+      }, 250);
+    }
+
+    function ensureThinkingPanel() {
+      let panel = document.getElementById("thinkingStatus");
+      if (panel) return panel;
+      panel = document.createElement("details");
+      panel.id = "thinkingStatus";
+      panel.className = "thinking-status";
+      panel.innerHTML = `<summary><span class="thinking-dot"></span><span id="thinkingLabel">Preparing response…</span><strong id="thinkingElapsed" style="margin-left:auto">0.0s</strong><span class="thinking-chevron">›</span></summary><div id="thinkingActivity" class="thinking-activity" aria-live="polite"><div class="trace-item">The agent's visible activity will appear here.</div></div>`;
+      containerEl.appendChild(panel);
+      return panel;
+    }
+
+    function renderThinkingActivity(items = [], label = "Working…", sessionId = null) {
+      const panel = ensureThinkingPanel();
+      const labelEl = panel.querySelector("#thinkingLabel");
+      if (labelEl) labelEl.textContent = label;
+      const list = panel.querySelector("#thinkingActivity");
+      if (!list) return;
+      list.replaceChildren();
+      const entries = Array.isArray(items) ? items.slice(-40) : [];
+      if (!entries.length) entries.push({ status: label, at: Date.now() / 1000 });
+      for (const item of entries) {
+        const row = document.createElement("div");
+        row.className = "trace-item" + (item.status === label ? " current" : "");
+        const when = item.at ? new Date(Number(item.at) * 1000).toLocaleTimeString() + " · " : "";
+        row.textContent = when + String(item.status || "Working");
+        list.appendChild(row);
+      }
+      panel.classList.add("active");
+      panel.style.display = (!sessionId || sessionId === currentState?.active_session?.id) ? "block" : "none";
+    }
+
+    function setThinkingStatus(label, start = false, sessionId = null, startedAt = null, activity = null) {
+      const wrap = ensureThinkingPanel();
+      const targetSession = sessionId || currentState?.active_session?.id || null;
+      if (start || !thinkingStartedAt || (targetSession && thinkingSessionId !== targetSession)) {
+        thinkingStartedAt = startedAt ? Number(startedAt) * 1000 : Date.now();
+        thinkingSessionId = targetSession;
+      } else if (startedAt && thinkingSessionId === targetSession) {
+        thinkingStartedAt = Number(startedAt) * 1000;
+      }
+      if (Array.isArray(activity)) {
+        thinkingActivityItems = activity.slice(-40);
+      } else if (!thinkingActivityItems.length || thinkingActivityItems[thinkingActivityItems.length - 1].status !== (label || "Working…")) {
+        thinkingActivityItems.push({ status: label || "Working…", at: Date.now() / 1000 });
+        thinkingActivityItems = thinkingActivityItems.slice(-40);
+      }
+      renderThinkingActivity(thinkingActivityItems, label || "Working…", targetSession);
+      if (wrap.parentElement === containerEl) containerEl.appendChild(wrap);
+      const update = () => {
+        const elapsed = Math.max(0, Date.now() - thinkingStartedAt) / 1000;
+        const elapsedEl = document.getElementById("thinkingElapsed");
+        if (elapsedEl) elapsedEl.textContent = `${elapsed.toFixed(1)}s`;
+      };
+      update();
+      if (!thinkingTimer) thinkingTimer = setInterval(update, 250);
+    }
+
+    function clearThinkingStatus(sessionId = null) {
+      if (sessionId && thinkingSessionId && sessionId !== thinkingSessionId) return;
+      if (thinkingTimer) { clearInterval(thinkingTimer); thinkingTimer = null; }
+      thinkingStartedAt = 0;
+      thinkingSessionId = null;
+      thinkingActivityItems = [];
+      const wrap = document.getElementById("thinkingStatus");
+      if (wrap) { wrap.classList.remove("active"); wrap.style.display = "none"; wrap.remove(); }
+    }
+
+    function parseSseEvents(buffer) {
+      const normalized = buffer.replace(/\r\n/g, "\n");
+      const parts = normalized.split("\n\n");
+      const remainder = parts.pop() || "";
+      const events = [];
+      for (const part of parts) {
+        const data = part.split("\n").filter(line => line.startsWith("data:")).map(line => line.slice(5).trimStart()).join("\n");
+        if (!data) continue;
+        try { events.push(JSON.parse(data)); } catch (err) { console.warn("Skipped malformed stream event", err); }
+      }
+      return { events, remainder };
+    }
+
+    // Track current turn transient DOM elements so Stop discards partial output cleanly
+    let activeTurnElements = [];
+
+    async function stopGeneration() {
+      stopSpeaking();
+      const sessionId = currentState?.active_session?.id;
+      activeChatRequestId += 1;
+      if (activeChatController) {
+        try { activeChatController.abort(); } catch (_) {}
+        activeChatController = null;
+      }
+      for (const el of activeTurnElements) {
+        try { el.remove(); } catch (_) {}
+      }
+      activeTurnElements = [];
+      isGenerating = false;
+      sendBtn.disabled = false;
+      updateStopButtonVisibility();
+      if (sessionId) {
+        clearThinkingStatus(sessionId);
+        try {
+          await fetch("/api/chat/stop", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: sessionId }),
+          });
+        } catch (_) {}
+      }
+      if (!voiceMode.active) promptEl.focus();
+    }
+
+    async function sendMessage(opts = {}) {
+      if (sendBtn.disabled && !opts.fromVoice) return "";
+      const text = promptEl.value.trim();
+      const attachments = opts.voiceFile
+        ? [{ file: opts.voiceFile, category: "audio" }]
+        : [...stagedAttachments];
+      if (!text && !attachments.length) return "";
+
+      const sessionId = currentState?.active_session?.id;
+      if (!sessionId) { appendAssistantBubble("No active chat is selected. Refresh and try again.", "system"); return ""; }
+      const requestId = ++activeChatRequestId;
+      const formData = new FormData();
+      formData.append("session_id", sessionId);
+      formData.append("message", text);
+      formData.append("category", attachments[0]?.category || "file");
+      formData.append("categories", JSON.stringify(attachments.map((x) => x.category)));
+      for (const item of attachments) {
+        formData.append("files", item.file, item.file.name);
+      }
+
+      const audioUrls = attachments.filter((x) => x.category === "audio").map((x) => URL.createObjectURL(x.file));
+      const otherNames = attachments.filter((x) => x.category !== "audio").map((x) => x.file.name);
+      let displayLine = text;
+      if (otherNames.length) displayLine += `${displayLine ? "\n" : ""}[Attached: ${otherNames.join(", ")}]`;
+      if (!displayLine && audioUrls.length) displayLine = "🎙 Voice message";
+
+      if (!opts.voiceFile) {
+        promptEl.value = "";
+        promptEl.style.height = "38px";
+        stagedAttachments = [];
+        renderAttachmentsBar();
+      }
+      sendBtn.disabled = true;
+      isGenerating = true;
+      activeTurnElements = [];
+      updateStopButtonVisibility();
+      setThinkingStatus("Starting agent…", true, sessionId);
+
+      appendUserBubble(displayLine, audioUrls);
+      scrollBottom();
+
+      let liveText = "";
+      let liveWrap = null;
+      let liveBody = null;
+      let liveTrace = null;
+      let wasStopped = false;
+
+      try {
+        if (activeChatController) activeChatController.abort();
+        const controller = new AbortController();
+        activeChatController = controller;
+        const res = await fetch("/api/chat", { method: "POST", body: formData, signal: controller.signal, cache: "no-store" });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parsed = parseSseEvents(buffer);
+          buffer = parsed.remainder;
+
+          for (const ev of parsed.events) {
+            if (requestId !== activeChatRequestId || currentState?.active_session?.id !== sessionId) continue;
+
+            if (ev.type === "status") {
+              setThinkingStatus(ev.message || "Working…", false, sessionId);
+            } else if (ev.type === "tool") {
+              setThinkingStatus(`Using tool: ${ev.name}`, false, sessionId);
+              if (!liveTrace) {
+                liveWrap = document.createElement("div");
+                liveWrap.className = "msg assistant";
+                activeTurnElements.push(liveWrap);
+                liveTrace = document.createElement("details");
+                liveTrace.className = "trace";
+                liveTrace.open = true;
+                liveTrace.innerHTML = `<summary>Working with tools...</summary>`;
+                liveWrap.appendChild(liveTrace);
+                liveBody = document.createElement("div");
+                liveBody.className = "md";
+                liveWrap.appendChild(liveBody);
+                containerEl.appendChild(liveWrap);
+              }
+              const argsStr = JSON.stringify(ev.args ?? {});
+              const row = document.createElement("div");
+              row.className = "trace-item";
+              row.textContent = `• ${ev.name}(${argsStr.slice(0, 220)}${argsStr.length > 220 ? "…" : ""})`;
+              liveTrace.appendChild(row);
+              scrollBottom();
+            } else if (ev.type === "token") {
+              setThinkingStatus("Generating response…", false, sessionId);
+              if (!liveBody) {
+                const created = appendAssistantBubble("", currentState?.active_session?.profile || "assistant");
+                liveWrap = created.wrap;
+                liveBody = created.body;
+                activeTurnElements.push(liveWrap);
+              }
+              liveText += ev.delta;
+              if (!renderFrame) renderFrame = requestAnimationFrame(() => {
+                renderFrame = 0;
+                if (requestId !== activeChatRequestId || currentState?.active_session?.id !== sessionId) return;
+                if (liveBody) liveBody.innerHTML = renderMarkdown(liveText);
+                scrollBottom();
+              });
+            } else if (ev.type === "approval_required") {
+              appendApprovalCard(ev, activeTurnElements);
+            } else if (ev.type === "auto_applied") {
+              const note = document.createElement("div");
+              note.className = "trace-item";
+              note.style.color = "#56d364";
+              note.textContent = `Auto-applied ${ev.action}: ${ev.path}`;
+              activeTurnElements.push(note);
+              containerEl.appendChild(note);
+              scrollBottom();
+            } else if (ev.type === "transcript") {
+              const tr = document.createElement("div");
+              tr.className = "trace-item";
+              tr.style.cssText = "color:#79c0ff;margin:2px 0 6px 0;";
+              tr.textContent = `🎙 Heard (${ev.engine}): ${ev.text}`;
+              containerEl.appendChild(tr);
+              scrollBottom();
+            } else if (ev.type === "notice") {
+              const note = document.createElement("div");
+              note.className = "trace-item";
+              note.style.color = "#d29922";
+              note.textContent = `⚠ ${ev.message}`;
+              activeTurnElements.push(note);
+              containerEl.appendChild(note);
+              scrollBottom();
+            } else if (ev.type === "stopped") {
+              wasStopped = true;
+              for (const el of activeTurnElements) {
+                try { el.remove(); } catch (_) {}
+              }
+              activeTurnElements = [];
+              if (ev.state?.active_session?.id === currentState?.active_session?.id) renderState(ev.state);
+            } else if (ev.type === "error_reply") {
+              appendAssistantBubble(ev.content, ev.profile || "error");
+              scrollBottom();
+            } else if (ev.type === "done" && ev.state) {
+              activeTurnElements = [];
+              if (ev.state.active_session?.id === currentState?.active_session?.id) renderState(ev.state);
+            }
+          }
+        }
+        if (buffer.trim()) {
+          const tail = parseSseEvents(buffer + "\n\n");
+          for (const ev of tail.events) {
+            if (requestId !== activeChatRequestId || currentState?.active_session?.id !== sessionId) continue;
+            if (ev.type === "done" && ev.state?.active_session?.id === sessionId) renderState(ev.state);
+            else if (ev.type === "error_reply") appendAssistantBubble(ev.content, ev.profile || "error");
+          }
+        }
+      } catch (err) {
+        if (err.name === "AbortError") {
+          wasStopped = true;
+        } else if (requestId === activeChatRequestId && currentState?.active_session?.id === sessionId) {
+          appendAssistantBubble(`Chat error: ${err.message}`, "error");
+          scrollBottom();
+        }
+      } finally {
+        if (requestId === activeChatRequestId) {
+          sendBtn.disabled = false;
+          isGenerating = false;
+          activeChatController = null;
+          updateStopButtonVisibility();
+        }
+        clearThinkingStatus(sessionId);
+        if (!voiceMode.active) promptEl.focus();
+      }
+      if (!wasStopped && speakReplies && !voiceMode.active && liveText) speakText(liveText);
+      return wasStopped ? "" : liveText;
+    }
+
+    // --- Model vs. PC Fit Calculator ---
+
+    function showCalcBanner(msg, isError = false) {
+      const el = document.getElementById("calcStatus");
+      el.style.display = "block";
+      el.style.color = isError ? "#ff7b72" : "#56d364";
+      el.textContent = msg;
+    }
+
+    function populateCalculatorFromConfig(cfg) {
+      const pc = cfg.pc_specs || {};
+      document.getElementById("pcGpuName").value = pc.gpu_name || "";
+      document.getElementById("pcVramGb").value = pc.vram_gb ?? 12;
+      document.getElementById("pcRamGb").value = pc.ram_gb ?? 32;
+      document.getElementById("pcCpuName").value = pc.cpu_name || "";
+      document.getElementById("pcCpuCores").value = pc.cpu_cores ?? 8;
+      document.getElementById("pcStorageGb").value = pc.free_storage_gb ?? 250;
+
+      const sel = document.getElementById("calcTargetProfile");
+      sel.innerHTML = "";
+      for (const name of Object.keys(cfg.profiles || {})) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        sel.appendChild(opt);
+      }
+    }
+
+    function onCalcArchChange() {
+      const arch = document.getElementById("calcArch").value;
+      const total = Number(document.getElementById("calcTotalParams").value || 8);
+      const activeEl = document.getElementById("calcActiveParams");
+      if (arch === "dense") {
+        activeEl.value = total;
+      } else if (Number(activeEl.value) >= total) {
+        activeEl.value = Math.max(1, Math.round(total * 0.15 * 10) / 10);
+      }
+    }
+
+    function onCalcTotalParamsInput() {
+      if (document.getElementById("calcArch").value === "dense") {
+        document.getElementById("calcActiveParams").value = document.getElementById("calcTotalParams").value;
+      }
+    }
+
+    async function autoDetectPcHardware() {
+      showCalcBanner("Detecting PC hardware...");
+      try {
+        const res = await fetch("/api/hardware/detect", { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) throw new Error("Detection failed");
+        const hw = data.hardware || {};
+        if (hw.gpu_name) document.getElementById("pcGpuName").value = hw.gpu_name;
+        if (hw.vram_gb != null) document.getElementById("pcVramGb").value = hw.vram_gb;
+        if (hw.ram_gb != null) document.getElementById("pcRamGb").value = hw.ram_gb;
+        if (hw.cpu_name) document.getElementById("pcCpuName").value = hw.cpu_name;
+        if (hw.cpu_cores != null) document.getElementById("pcCpuCores").value = hw.cpu_cores;
+        if (hw.free_storage_gb != null) document.getElementById("pcStorageGb").value = hw.free_storage_gb;
+        showCalcBanner("Hardware specs populated from your PC ✓ (Click 'Save My PC Specs' to persist)");
+      } catch (err) {
+        showCalcBanner(`Hardware detection error: ${err.message}`, true);
+      }
+    }
+
+    async function savePcSpecsToConfig() {
+      if (!currentState?.config) return;
+      const updatedCfg = JSON.parse(JSON.stringify(currentState.config));
+      updatedCfg.pc_specs = {
+        gpu_name: document.getElementById("pcGpuName").value.trim(),
+        vram_gb: Number(document.getElementById("pcVramGb").value || 0),
+        ram_gb: Number(document.getElementById("pcRamGb").value || 16),
+        cpu_name: document.getElementById("pcCpuName").value.trim(),
+        cpu_cores: Number(document.getElementById("pcCpuCores").value || 8),
+        free_storage_gb: Number(document.getElementById("pcStorageGb").value || 100),
+        storage_type: updatedCfg.pc_specs?.storage_type || "NVMe SSD",
+      };
+      try {
+        const res = await fetch("/api/config", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config: updatedCfg }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+        showCalcBanner("PC hardware specs saved to models.json ✓");
+      } catch (err) {
+        showCalcBanner(`Failed to save PC specs: ${err.message}`, true);
+      }
+    }
+
+    async function inspectModelSpecs() {
+      const name = document.getElementById("calcModelName").value.trim();
+      if (!name) {
+        showCalcBanner("Enter a model name or Ollama tag first (e.g. qwen3.8:27b).", true);
+        return;
+      }
+      try {
+        const res = await fetch("/api/calculator/inspect-model", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_name: name }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        const s = data.specs;
+        document.getElementById("calcArch").value = s.architecture || "dense";
+        document.getElementById("calcTotalParams").value = s.total_params_b ?? 8;
+        document.getElementById("calcActiveParams").value = s.active_params_b ?? s.total_params_b ?? 8;
+        if (document.getElementById("calcQuant").querySelector(`option[value="${s.quantization}"]`)) {
+          document.getElementById("calcQuant").value = s.quantization;
+        }
+        document.getElementById("calcNumCtx").value = s.num_ctx || 16384;
+        document.getElementById("calcLayers").value = s.total_layers || 0;
+        document.getElementById("calcExplicitStorage").value = s.storage_req_gb || 0;
+        showCalcBanner(s.found_local
+          ? `Loaded exact specs from local Ollama model '${name}' ✓`
+          : `Parsed specs from model tag '${name}' (adjust parameters/quant if needed)`);
+        await evaluateModelFit();
+      } catch (err) {
+        showCalcBanner(`Inspect error: ${err.message}`, true);
+      }
+    }
+
+    async function evaluateModelFit() {
+      const payload = {
+        model_name: document.getElementById("calcModelName").value.trim() || "Candidate Model",
+        architecture: document.getElementById("calcArch").value,
+        total_params_b: Number(document.getElementById("calcTotalParams").value || 8),
+        active_params_b: Number(document.getElementById("calcActiveParams").value || 8),
+        quantization: document.getElementById("calcQuant").value,
+        num_ctx: Number(document.getElementById("calcNumCtx").value || 16384),
+        kv_cache_type: document.getElementById("calcKvType").value,
+        total_layers: Number(document.getElementById("calcLayers").value || 0),
+        memory_req_gb: Number(document.getElementById("calcExplicitMem").value || 0),
+        storage_req_gb: Number(document.getElementById("calcExplicitStorage").value || 0),
+        gpu_name: document.getElementById("pcGpuName").value.trim(),
+        vram_gb: Number(document.getElementById("pcVramGb").value || 0),
+        ram_gb: Number(document.getElementById("pcRamGb").value || 16),
+        cpu_cores: Number(document.getElementById("pcCpuCores").value || 8),
+        free_storage_gb: Number(document.getElementById("pcStorageGb").value || 100),
+      };
+
+      try {
+        const res = await fetch("/api/calculator/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        lastCalcEvaluation = data.evaluation;
+        renderCalculatorResults(data.evaluation);
+      } catch (err) {
+        showCalcBanner(`Calculation error: ${err.message}`, true);
+      }
+    }
+
+    function renderCalculatorResults(ev) {
+      const card = document.getElementById("calcResultsCard");
+      card.style.display = "flex";
+      const b = ev.breakdown;
+      const scoreColor = ev.score >= 80 ? "#3fb950" : ev.score >= 50 ? "#d29922" : "#ff7b72";
+
+      document.getElementById("calcScoreHero").innerHTML = `
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div class="score-circle" style="border-color:${scoreColor}; color:${scoreColor};">
+            <span>${ev.score}</span>
+            <small>/ 100</small>
+          </div>
+          <div>
+            <div style="font-size:16px; font-weight:700;">${escapeHtml(ev.placement)}</div>
+            <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">
+              ${escapeHtml(ev.model_name)} (${ev.architecture.toUpperCase()}: ${ev.active_params_b}B active / ${ev.total_params_b}B total, ${escapeHtml(ev.quantization)})
+            </div>
+            <div style="font-size:12px; color:#b7c3db; margin-top:5px; font-family:ui-monospace, monospace;">
+              Est. Speed: ~${b.estimated_tokens_per_sec} tok/s · GPU Offload: ${b.gpu_offload_pct}% · Recommended num_gpu: ${b.recommended_num_gpu}
+            </div>
+          </div>
+        </div>
+        <div style="text-align:right; font-family:ui-monospace, monospace; font-size:12px;">
+          <div>Total Memory: <strong>${b.total_memory_gb} GB</strong></div>
+          <div style="color:${ev.storage_ok ? '#3fb950' : '#ff7b72'};">
+            Disk Needed: ${b.storage_gb} GB / ${b.free_storage_gb} GB free ${ev.storage_ok ? "✓" : "✕"}
+          </div>
+        </div>
+      `;
+
+      const totalMem = Math.max(0.1, b.total_memory_gb);
+      const wPct = Math.round((b.weights_gb / totalMem) * 100);
+      const kvPct = Math.round((b.kv_cache_gb / totalMem) * 100);
+      const ovPct = Math.max(2, 100 - wPct - kvPct);
+
+      document.getElementById("calcMemBreakdown").innerHTML = `
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <span>Memory Breakdown: <strong>${b.total_memory_gb} GB</strong> vs. Usable VRAM <strong>${b.usable_vram_gb} GB</strong> (${b.vram_gb} GB total) + RAM <strong>${b.ram_gb} GB</strong></span>
+        </div>
+        <div class="mem-bar">
+          <div class="mem-seg-weights" style="width:${wPct}%" title="Weights: ${b.weights_gb} GB"></div>
+          <div class="mem-seg-kv" style="width:${kvPct}%" title="KV Cache: ${b.kv_cache_gb} GB"></div>
+          <div class="mem-seg-over" style="width:${ovPct}%" title="Overhead: ${b.overhead_gb} GB"></div>
+        </div>
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); font-family:ui-monospace, monospace;">
+          <span>🟦 Weights: ${b.weights_gb} GB</span>
+          <span>🟩 KV Cache (${ev.num_ctx} ctx, ${ev.kv_cache_type.toUpperCase()}): ${b.kv_cache_gb} GB (FP16: ${b.kv_cache_fp16_gb} GB)</span>
+          <span>🟨 Runtime Overhead: ${b.overhead_gb} GB</span>
+        </div>
+      `;
+
+      const list = document.getElementById("calcScenariosList");
+      list.innerHTML = "";
+      for (const sc of ev.scenarios || []) {
+        const box = document.createElement("div");
+        box.className = "scenario-card";
+        const stepsHtml = (sc.steps || []).map((st) => `<li>${escapeHtml(st)}</li>`).join("");
+        const settingsTag = sc.settings && Object.keys(sc.settings).length
+          ? `<span class="badge-pill">num_gpu: ${sc.settings.num_gpu} | num_ctx: ${sc.settings.num_ctx} | num_thread: ${sc.settings.num_thread}</span>`
+          : "";
+        box.innerHTML = `
+          <div class="scenario-head">
+            <strong>${escapeHtml(sc.title)}</strong>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${settingsTag}
+              <span class="badge-pill">${escapeHtml(sc.badge)}</span>
+            </div>
+          </div>
+          <div style="font-size:12.5px; color:#c8d1e3;">${escapeHtml(sc.summary)}</div>
+          <ul style="margin:4px 0 0 18px; padding:0; font-size:12px; color:var(--muted); line-height:1.5;">${stepsHtml}</ul>
+        `;
+        list.appendChild(box);
+      }
+    }
+
+    async function applyRecommendedCalcToProfile() {
+      if (!lastCalcEvaluation || !currentState?.config) return;
+      const profName = document.getElementById("calcTargetProfile").value;
+      const topScenario = (lastCalcEvaluation.scenarios || []).find((s) => s.settings && Object.keys(s.settings).length);
+      if (!profName || !topScenario) {
+        showCalcBanner("No applicable profile settings in the top scenario.", true);
+        return;
+      }
+      const updatedCfg = JSON.parse(JSON.stringify(currentState.config));
+      const prof = updatedCfg.profiles[profName];
+      if (!prof) return;
+      if (lastCalcEvaluation.model_name && lastCalcEvaluation.model_name !== "Candidate Model") {
+        prof.model = lastCalcEvaluation.model_name;
+      }
+      prof.num_gpu = topScenario.settings.num_gpu;
+      prof.num_ctx = topScenario.settings.num_ctx;
+      prof.num_thread = topScenario.settings.num_thread;
+
+      try {
+        const res = await fetch("/api/config", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config: updatedCfg }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        renderState(await res.json());
+        showCalcBanner(`Applied ${topScenario.title} settings to profile '${profName}' ✓`);
+      } catch (err) {
+        showCalcBanner(`Failed to apply settings: ${err.message}`, true);
+      }
+    }
+
+    // --- Settings ---
+
+    function showSettingsBanner(msg, isError = false) {
+      const el = document.getElementById("settingsStatus");
+      el.style.display = "block";
+      el.style.color = isError ? "#ff7b72" : "#56d364";
+      el.textContent = msg;
+    }
+
+    async function detectOllamaModels() {
+      const box = document.getElementById("installedModelsBox");
+      box.style.color = "var(--muted)";
+      box.textContent = "Checking Ollama...";
+      try {
+        const res = await fetch("/api/ollama/models?refresh=1", { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) {
+          box.style.color = "#ff7b72";
+          box.textContent = `Disconnected (${data.host}): ${data.error}`;
+          return;
+        }
+        installedModels = data.models || [];
+        box.style.color = "#56d364";
+        if (!installedModels.length) {
+          box.textContent = "Connected, but no models pulled yet (run `ollama pull ...`).";
+        } else {
+          const tag = (c) => {
+            if (!c) return "";
+            const t = [];
+            if (c.speech) t.push("🔊 speech");
+            if (c.vision) t.push("👁 vision");
+            if (c.audio) t.push(c.audio_source === "capabilities" ? "🎙 audio" : "🎙 audio?");
+            if (c.tools === false && !c.speech) t.push("no tools");
+            return t.length ? `  <span style="color:var(--muted)">[${escapeHtml(t.join(", "))}]</span>` : "";
+          };
+          box.innerHTML = installedModels
+            .map((m) => `<div>${escapeHtml(m)}${tag(data.capabilities?.[m])}</div>`)
+            .join("");
+        }
+      } catch (err) {
+        box.style.color = "#ff7b72";
+        box.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    function populateSettingsForm(cfg) {
+      document.getElementById("cfgGlobalAgentPrompt").value = cfg.global_agent_prompt || "";
+      document.getElementById("cfgHost").value = cfg.ollama_host || "http://127.0.0.1:11434";
+      document.getElementById("cfgDefaultProj").value = cfg.default_project_root || "./my_project";
+      document.getElementById("cfgTemp").value = cfg.temperature ?? 0.2;
+      document.getElementById("cfgDefaultPrompt").value = cfg.default_system_prompt || "";
+
+      const cost = cfg.cost_tracking || {};
+      document.getElementById("cfgCostEnabled").checked = cost.enabled !== false;
+      document.getElementById("cfgPcWatts").value = cost.pc_watts ?? 350;
+      document.getElementById("cfgKwhPrice").value = cost.kwh_price ?? 0.20;
+      document.getElementById("cfgCurrency").value = cost.currency || "$";
+
+      const gb = cfg.grilling_and_brief || {};
+      document.getElementById("cfgGbEnabled").checked = gb.enabled !== false;
+      document.getElementById("cfgGrillAmbiguous").checked = gb.grill_on_ambiguous !== false;
+      document.getElementById("cfgGbModel").value = gb.model || "qwen3.5:4b";
+      document.getElementById("cfgGbPath").value = gb.brief_path || ".local_studio/project_brief.md";
+      document.getElementById("cfgGbCtx").value = gb.num_ctx ?? 12288;
+      document.getElementById("cfgGbKeep").value = gb.keep_alive || "15m";
+      document.getElementById("cfgGbGpu").value = gb.num_gpu ?? -1;
+      document.getElementById("cfgGbThread").value = gb.num_thread ?? 0;
+
+      const appr = cfg.approval || {};
+      document.getElementById("cfgReqAppr").checked = Boolean(appr.require_approval);
+      document.getElementById("cfgApprWrite").checked = Boolean(appr.approve_write);
+      document.getElementById("cfgApprEdit").checked = Boolean(appr.approve_edit);
+      document.getElementById("cfgApprDelete").checked = Boolean(appr.approve_delete);
+      document.getElementById("cfgApprCommand").checked = appr.approve_command !== false;
+      document.getElementById("cfgApprApp").checked = appr.approve_app !== false;
+
+      const lim = cfg.limits || {};
+      document.getElementById("cfgMaxSteps").value = lim.max_agent_steps ?? 32;
+      document.getElementById("cfgMaxOutputTokens").value = lim.max_output_tokens ?? 8192;
+      document.getElementById("cfgCmdTimeout").value = lim.command_timeout_seconds ?? 30;
+      document.getElementById("cfgMaxRead").value = lim.max_read_chars ?? 12000;
+      document.getElementById("cfgMaxWrite").value = lim.max_write_chars ?? 36000;
+      document.getElementById("cfgMaxList").value = lim.max_list_entries ?? 250;
+      document.getElementById("cfgReadRoots").value = (cfg.allowed_read_roots || []).join(", ");
+      document.getElementById("cfgIgnoredDirs").value = (cfg.ignored_dirs || []).join(", ");
+
+      const defSel = document.getElementById("cfgDefaultProfile");
+      defSel.innerHTML = "";
+      for (const name of Object.keys(cfg.profiles || {})) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === cfg.default_profile) opt.selected = true;
+        defSel.appendChild(opt);
+      }
+
+      const editor = document.getElementById("profilesEditor");
+      editor.innerHTML = "";
+      for (const [name, p] of Object.entries(cfg.profiles || {})) {
+        editor.appendChild(createProfileElement(name, p));
+      }
+    }
+
+    function createProfileElement(name, p) {
+      const wrap = document.createElement("div");
+      wrap.className = "profile-box";
+      wrap.innerHTML = `
+        <div class="grid-2">
+          <label class="field">
+            <span>Profile Alias (e.g. Fast, Deep Thinking)</span>
+            <input class="input-box prof-name" type="text" value="${escapeHtml(name)}" />
+          </label>
+          <label class="field">
+            <span>Ollama Model Tag</span>
+            <input class="input-box prof-model" type="text" value="${escapeHtml(p.model || "")}" placeholder="e.g. qwen3.8:27b" />
+          </label>
+          <label class="field">
+            <span>Context Limit (num_ctx)</span>
+            <input class="input-box prof-ctx" type="number" value="${Number(p.num_ctx || 16384)}" />
+          </label>
+          <label class="field">
+            <span>Keep Alive</span>
+            <input class="input-box prof-keep" type="text" value="${escapeHtml(p.keep_alive || "10m")}" />
+          </label>
+          <label class="field">
+            <span>GPU Layers (num_gpu: -1 auto, 0 CPU)</span>
+            <input class="input-box prof-gpu" type="number" min="-1" max="999" value="${Number(p.num_gpu ?? -1)}" />
+          </label>
+          <label class="field">
+            <span>CPU Threads (num_thread: 0 auto)</span>
+            <input class="input-box prof-thread" type="number" min="0" max="256" value="${Number(p.num_thread || 0)}" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Profile Role Prompt Override (appended below Global Agent Prompt; blank = use Default Role Prompt)</span>
+          <textarea class="prof-prompt" style="min-height:64px; font-size:12.5px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px;">${escapeHtml(p.system_prompt || "")}</textarea>
+        </label>
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="btn-sm" style="color:#ff7b72;" onclick="this.closest('.profile-box').remove()">Remove Profile</button>
+        </div>
+      `;
+      return wrap;
+    }
+
+    function addProfileBlock() {
+      const editor = document.getElementById("profilesEditor");
+      editor.appendChild(createProfileElement("Custom", {
+        model: installedModels[0] || "qwen3.5:9b",
+        num_ctx: 16384,
+        keep_alive: "10m",
+        num_gpu: -1,
+        num_thread: 0,
+        system_prompt: ""
+      }));
+    }
+
+    async function saveAllSettings() {
+      const profiles = {};
+      for (const box of document.querySelectorAll("#profilesEditor .profile-box")) {
+        const name = box.querySelector(".prof-name").value.trim();
+        const model = box.querySelector(".prof-model").value.trim();
+        if (!name || !model) continue;
+        profiles[name] = {
+          model,
+          num_ctx: Number(box.querySelector(".prof-ctx").value || 16384),
+          keep_alive: box.querySelector(".prof-keep").value.trim() || "10m",
+          num_gpu: Number(box.querySelector(".prof-gpu").value ?? -1),
+          num_thread: Number(box.querySelector(".prof-thread").value || 0),
+          system_prompt: box.querySelector(".prof-prompt").value.trim(),
+        };
+      }
+
+      if (!Object.keys(profiles).length) {
+        showSettingsBanner("Please keep at least one valid model profile.", true);
+        return;
+      }
+
+      const defaultProf = document.getElementById("cfgDefaultProfile").value;
+      const newCfg = {
+        ollama_host: document.getElementById("cfgHost").value.trim() || "http://127.0.0.1:11434",
+        default_project_root: document.getElementById("cfgDefaultProj").value.trim() || "./my_project",
+        default_profile: profiles[defaultProf] ? defaultProf : Object.keys(profiles)[0],
+        temperature: Number(document.getElementById("cfgTemp").value ?? 0.2),
+        global_agent_prompt: document.getElementById("cfgGlobalAgentPrompt").value.trim(),
+        default_system_prompt: document.getElementById("cfgDefaultPrompt").value.trim(),
+        cost_tracking: {
+          enabled: document.getElementById("cfgCostEnabled").checked,
+          pc_watts: Number(document.getElementById("cfgPcWatts").value || 350),
+          kwh_price: Number(document.getElementById("cfgKwhPrice").value ?? 0.20),
+          currency: document.getElementById("cfgCurrency").value.trim() || "$",
+        },
+        pc_specs: currentState?.config?.pc_specs || {
+          gpu_name: "",
+          vram_gb: 12.0,
+          ram_gb: 32.0,
+          cpu_name: "",
+          cpu_cores: 8,
+          free_storage_gb: 250.0,
+          storage_type: "NVMe SSD",
+        },
+        grilling_and_brief: {
+          enabled: document.getElementById("cfgGbEnabled").checked,
+          grill_on_ambiguous: document.getElementById("cfgGrillAmbiguous").checked,
+          model: document.getElementById("cfgGbModel").value.trim() || "qwen3.5:4b",
+          brief_path: document.getElementById("cfgGbPath").value.trim() || ".local_studio/project_brief.md",
+          num_ctx: Number(document.getElementById("cfgGbCtx").value || 12288),
+          keep_alive: document.getElementById("cfgGbKeep").value.trim() || "15m",
+          num_gpu: Number(document.getElementById("cfgGbGpu").value ?? -1),
+          num_thread: Number(document.getElementById("cfgGbThread").value || 0),
+        },
+        approval: {
+          require_approval: document.getElementById("cfgReqAppr").checked,
+          approve_write: document.getElementById("cfgApprWrite").checked,
+          approve_edit: document.getElementById("cfgApprEdit").checked,
+          approve_delete: document.getElementById("cfgApprDelete").checked,
+          approve_command: document.getElementById("cfgApprCommand").checked,
+          approve_app: document.getElementById("cfgApprApp").checked,
+        },
+        limits: {
+          max_agent_steps: Number(document.getElementById("cfgMaxSteps").value || 32),
+          max_output_tokens: Number(document.getElementById("cfgMaxOutputTokens").value || 8192),
+          command_timeout_seconds: Number(document.getElementById("cfgCmdTimeout").value || 30),
+          max_read_chars: Number(document.getElementById("cfgMaxRead").value || 12000),
+          max_write_chars: Number(document.getElementById("cfgMaxWrite").value || 36000),
+          max_list_entries: Number(document.getElementById("cfgMaxList").value || 250),
+          max_search_matches: currentState?.config?.limits?.max_search_matches || 50,
+          max_audio_seconds: currentState?.config?.limits?.max_audio_seconds || 30,
+        },
+        allowed_read_roots: document.getElementById("cfgReadRoots").value
+          .split(",").map(s => s.trim()).filter(Boolean),
+        ignored_dirs: document.getElementById("cfgIgnoredDirs").value
+          .split(",").map(s => s.trim()).filter(Boolean),
+        profiles,
+      };
+
+      try {
+        const res = await fetch("/api/config", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config: newCfg }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `HTTP ${res.status}`);
+        }
+        const state = await res.json();
+        renderState(state);
+        populateSettingsForm(state.config);
+        showSettingsBanner("Settings saved to models.json ✓");
+      } catch (err) {
+        showSettingsBanner(`Failed to save: ${err.message}`, true);
+      }
+    }
+
+    promptEl.addEventListener("input", () => {
+      promptEl.style.height = "38px";
+      promptEl.style.height = Math.min(promptEl.scrollHeight, 180) + "px";
+    });
+
+    promptEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      stopVoiceMode();
+      if (activityPoll) clearInterval(activityPoll);
+      if (thinkingTimer) clearInterval(thinkingTimer);
+    });
+
+    updateReadAloudBtn();
+    refreshState();
+  </script>
+</body>
+</html>
